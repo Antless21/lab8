@@ -1,0 +1,31 @@
+name: Calculator checks
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ['3.10', '3.13']
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pipx install poetry==2.5.2
+      - run: poetry env use python
+      - run: poetry check --lock
+      - run: poetry install
+      - run: poetry run ruff check .
+      - run: poetry run pytest -q
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker build -t lab8-calculator .
+      - name: Check the calculator in Docker
+        run: test "$(docker run --rm lab8-calculator calc divide 7 2)" = '3.5'
